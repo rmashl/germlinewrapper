@@ -792,7 +792,17 @@ sub bsub_merge_vcf{
     print MERGE "merged.vep.reffasta = $f_ref_annot\n";
     print MERGE "merged.vep.assembly = GRCh38\n";
     print MERGE "EOF\n";
-    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF} --variant:vindel \${VARSCAN_indel_VCF} --variant:pindel \${PINDEL_VCF} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";	
+    #print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF} --variant:vindel \${VARSCAN_indel_VCF} --variant:pindel \${PINDEL_VCF} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";
+
+    # (rjm) Patch sample names so that CombineVariants can replace pickCaller. Gatk caller takes the sample name from the bamfile.
+    print MERGE "NSN=\$(grep ^#CHROM \${GATK_snv_VCF} | cut -d\$\'\\t\' -f10)\n";
+    print MERGE "VARSCAN_snv_VCF_NSN="."\${RUNDIR}/varscan/".$sample_name."raw.snp.filtered.nsn.vcf\n";
+    print MERGE "VARSCAN_indel_VCF_NSN="."\${RUNDIR}/varscan/".$sample_name."raw.indel.filtered.nsn.vcf\n";
+    print MERGE "PINDEL_VCF_NSN="."\${RUNDIR}/pindel/pindel.out.raw.CvgVafStrand_pass.Homopolymer_pass.nsn.vcf\n";
+    print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${VARSCAN_snv_VCF}   > \${VARSCAN_snv_VCF_NSN}\n";
+    print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${VARSCAN_indel_VCF} > \${VARSCAN_indel_VCF_NSN}\n";
+    print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${PINDEL_VCF}        > \${PINDEL_VCF_NSN}\n";
+    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF_NSN} --variant:vindel \${VARSCAN_indel_VCF_NSN} --variant:pindel \${PINDEL_VCF_NSN} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";
     close MERGE;
  
     my $sh_file=$job_files_dir."/".$current_job_file;
@@ -1030,7 +1040,11 @@ sub bsub_generate_charg_vcf{
  
  # 1. formatting germline wrapper output
     print CVCF "F_VCF_in=".$sample_full_path."/merged.1.vcf\n";
-    print CVCF "     ".$run_script_path_py."pickCaller.py -i \${F_VCF_in} -o $sample_name -O $sample_full_path","\n";  
+
+    # (rjm) pickCaller no longer needed
+    #print CVCF "     ".$run_script_path_py."pickCaller.py -i \${F_VCF_in} -o $sample_name -O $sample_full_path","\n";
+    print CVCF "ln -s \${F_VCF_in} \${VCFsingle}\n";
+
     print CVCF "export JAVA_HOME=$java_dir\n";
     print CVCF "export JAVA_OPTS=\"-Xmx10g\"\n";
     print CVCF "export PATH=\${JAVA_HOME}/bin:\${PATH}\n";
