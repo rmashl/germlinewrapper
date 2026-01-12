@@ -784,6 +784,7 @@ sub bsub_merge_vcf{
     print MERGE "VARSCAN_indel_VCF="."\${RUNDIR}/varscan/".$sample_name."raw.indel.filtered.vcf\n";	
     print MERGE "PINDEL_VCF="."\${RUNDIR}/pindel/pindel.out.raw.CvgVafStrand_pass.Homopolymer_pass.vcf\n";
     print MERGE "MERGER_OUT="."\${RUNDIR}/merged.vcf\n";
+    print MERGE "MERGER_OUT_1="."\${RUNDIR}/merged.1.vcf\n";
     print MERGE "cat > \${RUNDIR}/vep.merged.input <<EOF\n";
     print MERGE "merged.vep.vcf = ./merged.filtered.vcf\n";
     print MERGE "merged.vep.output = ./merged.VEP.vcf\n";
@@ -803,6 +804,9 @@ sub bsub_merge_vcf{
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${VARSCAN_indel_VCF} > \${VARSCAN_indel_VCF_NSN}\n";
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${PINDEL_VCF}        > \${PINDEL_VCF_NSN}\n";
     print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF_NSN} --variant:vindel \${VARSCAN_indel_VCF_NSN} --variant:pindel \${PINDEL_VCF_NSN} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";
+
+    #(rjm) relocate common filter
+    print MERGE "".$run_script_path."remove_svtype_largeindel.pl \${MERGER_OUT} \${MERGER_OUT_1}\n";
     close MERGE;
  
     my $sh_file=$job_files_dir."/".$current_job_file;
@@ -879,10 +883,10 @@ sub bsub_vcf_2_maf{
     print MAF '          CHECK=$?',"\n";
     print MAF '		if [ ${CHECK} -eq 0 ]',"\n";
     print MAF "then\n"; 
-    print MAF "     ".$run_script_path."remove_svtype_largeindel.pl \${F_VCF_0} \${F_VCF_1}\n";
+    #print MAF "     ".$run_script_path."remove_svtype_largeindel.pl \${F_VCF_0} \${F_VCF_1}\n";
     print MAF "cd \${RUNDIR}\n";
-    print MAF ". $script_dir/set_envvars\n";
-    print MAF "     ".$run_script_path."vep_annotator_v1.1.pl ./vep.merged.input >&./vep.merged.log\n";
+    #print MAF ". $script_dir/set_envvars\n";
+    #print MAF "     ".$run_script_path."vep_annotator_v1.1.pl ./vep.merged.input >&./vep.merged.log\n";
     print MAF "rm \${F_VCF_2}\n";
     print MAF "rm \${F_VEP_2}\n";
     print MAF "ln -s \${F_VCF_1} \${F_VCF_2}\n";
@@ -891,10 +895,10 @@ sub bsub_vcf_2_maf{
     print MAF "     ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot\n";
     print MAF "fi\n"; 
     print MAF "else\n";
-    print MAF "     ".$run_script_path."remove_svtype_largeindel.pl \${F_VCF_0} \${F_VCF_1}\n";
+    #print MAF "     ".$run_script_path."remove_svtype_largeindel.pl \${F_VCF_0} \${F_VCF_1}\n";
     print MAF "cd \${RUNDIR}\n";
-    print MAF ". $script_dir/set_envvars\n";
-    print MAF "     ".$run_script_path."vep_annotator_v1.1.pl ./vep.merged.input >&./vep.merged.log\n";
+    #print MAF ". $script_dir/set_envvars\n";
+    #print MAF "     ".$run_script_path."vep_annotator_v1.1.pl ./vep.merged.input >&./vep.merged.log\n";
     print MAF "rm \${F_VCF_2}\n";
     print MAF "rm \${F_VEP_2}\n";
     print MAF "ln -s \${F_VCF_1} \${F_VCF_2}\n";
