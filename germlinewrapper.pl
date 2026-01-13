@@ -176,7 +176,7 @@ my $h38_REF_dict=$h38_REF.".dict";
 
 $h38_REF_dict =~ s/\.fa\.dict$/\.dict/g;
 
-my $bcftools="/storage1/fs1/dinglab/Active/Projects/litingz/software/conda/bin/bcftools";
+my $bcftools="/storage1/fs1/dinglab/Active/Projects/rmashl/src/bcftools-1.20/bcftools";
 my $vcftools="/storage1/fs1/songcao/Active/Software/anaconda3/bin/vcftools";
 my $bamrc="/storage1/fs1/songcao/Active/Software/bam-readcount/0.7.4/bam-readcount";
 my $gatk="/storage1/fs1/songcao/Active/Software/GenomeAnalysis/GenomeAnalysisTK.jar";
@@ -783,8 +783,18 @@ sub bsub_merge_vcf{
     print MERGE "VARSCAN_snv_VCF="."\${RUNDIR}/varscan/".$sample_name."raw.snp.filtered.vcf\n";
     print MERGE "VARSCAN_indel_VCF="."\${RUNDIR}/varscan/".$sample_name."raw.indel.filtered.vcf\n";	
     print MERGE "PINDEL_VCF="."\${RUNDIR}/pindel/pindel.out.raw.CvgVafStrand_pass.Homopolymer_pass.vcf\n";
-    print MERGE "MERGER_OUT="."\${RUNDIR}/merged.vcf\n";
+    print MERGE "MERGER_OUT_TMP1_gz="."\${RUNDIR}/merged.tmp1.vcf.gz\n";
+    print MERGE "MERGER_OUT_gz="."\${RUNDIR}/merged.vcf.gz\n";
+    print MERGE "MERGER_OUT_FIX1_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.vcf.gz\n";
+    print MERGE "MERGER_OUT_FIX2_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.vcf.gz\n";
+    print MERGE "MERGER_OUT_FIX3_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.vcf.gz\n";
+    print MERGE "MERGER_OUT_FIX4_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.noWT.vcf.gz\n";
+    print MERGE "indel_filtered_VCF="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.noWT.noLongIndels.vcf","\n";
+    print MERGE "indel_filtered_VCF_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.noWT.noLongIndels.vcf.gz","\n";
+    print MERGE "indel_filtered_VCF_sorted="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.noWT.noLongIndels.sorted.vcf","\n";
+    print MERGE "indel_filtered_VCF_sorted_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.noWT.noLongIndels.sorted.vcf.gz","\n";
     print MERGE "MERGER_OUT_1="."\${RUNDIR}/merged.1.vcf\n";
+    print MERGE "MERGER_OUT_1_gz="."\${RUNDIR}/merged.1.vcf.gz\n";
     print MERGE "cat > \${RUNDIR}/vep.merged.input <<EOF\n";
     print MERGE "merged.vep.vcf = ./merged.filtered.vcf\n";
     print MERGE "merged.vep.output = ./merged.VEP.vcf\n";
@@ -803,10 +813,35 @@ sub bsub_merge_vcf{
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${VARSCAN_snv_VCF}   > \${VARSCAN_snv_VCF_NSN}\n";
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${VARSCAN_indel_VCF} > \${VARSCAN_indel_VCF_NSN}\n";
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${PINDEL_VCF}        > \${PINDEL_VCF_NSN}\n";
-    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF_NSN} --variant:vindel \${VARSCAN_indel_VCF_NSN} --variant:pindel \${PINDEL_VCF_NSN} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";
+    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT_TMP1_gz} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF_NSN} --variant:vindel \${VARSCAN_indel_VCF_NSN} --variant:pindel \${PINDEL_VCF_NSN} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";
+    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T SelectVariants --removeUnusedAlternates --variant \${MERGER_OUT_TMP1_gz} -o \${MERGER_OUT_gz}\n";
 
-    #(rjm) relocate common filter
-    print MERGE "".$run_script_path."remove_svtype_largeindel.pl \${MERGER_OUT} \${MERGER_OUT_1}\n";
+    # (rjm) Perform high-level processing while keeping application-specific filtering downstream
+    ## Fix VCF header
+    print MERGE "$picard2203 FixVcfHeader I=\${MERGER_OUT_gz} O=\${MERGER_OUT_FIX1_gz}\n";
+    print MERGE "zcat \${MERGER_OUT_FIX1_gz} | sed \'s/ID=MLEAC,Number=A/ID=MLEAC,Number=./g; s/ID=MLEAF,Number=A/ID=MLEAF,Number=./g\' | $bgzip -c > \${MERGER_OUT_FIX2_gz}","\n";
+
+    ## Normalize variants (split, left-align, trim)
+    print MERGE "$bcftools norm -f $h38_REF --multiallelics - --check-ref e -Oz -o \${MERGER_OUT_FIX3_gz} \${MERGER_OUT_FIX2_gz}","\n";
+    ## Remove wild-type calls
+    print MERGE "$bcftools view -i \'GT[*]=\"alt\"\' \${MERGER_OUT_FIX3_gz} -Oz -o \${MERGER_OUT_FIX4_gz}","\n";
+
+    ## Apply long indel filter before annotation (to avoid slowdown); splitting allows single-allele indel filter to work as designed
+    #print MERGE "".$run_script_path."remove_svtype_largeindel.pl \${MERGER_OUT} \${MERGER_OUT_1}\n";
+    print MERGE "".$run_script_path_py."filter_long_indels.py -i \${MERGER_OUT_FIX4_gz} -O $sample_full_path","\n";
+    print MERGE "cat \${indel_filtered_VCF} | $bgzip -c > \${indel_filtered_VCF_gz}","\n";
+    print MERGE "rm \${indel_filtered_VCF}\n";
+
+    ## Sort VCF
+    print MERGE "$picard2203 SortVcf I=\${indel_filtered_VCF_gz} O=\${indel_filtered_VCF_sorted_gz} SEQUENCE_DICTIONARY=$h38_REF_dict","\n";
+    print MERGE "zcat \${indel_filtered_VCF_sorted_gz} > \${indel_filtered_VCF_sorted}","\n";
+
+    ## Redefine merge.1.vcf
+    print MERGE "rm \${MERGER_OUT_1}\n";
+    print MERGE "rm \${MERGER_OUT_1_gz}\n";
+    print MERGE "ln -s \${indel_filtered_VCF_sorted} \${MERGER_OUT_1}\n";
+    print MERGE "ln -s \${indel_filtered_VCF_sorted_gz} \${MERGER_OUT_1_gz}\n";
+
     close MERGE;
  
     my $sh_file=$job_files_dir."/".$current_job_file;
