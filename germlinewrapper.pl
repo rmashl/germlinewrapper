@@ -1068,111 +1068,44 @@ sub bsub_generate_charg_vcf{
     open(CVCF, ">$job_files_dir/$current_job_file") or die $!;
     print CVCF "#!/bin/bash\n";
     print CVCF "RUNDIR=".$sample_full_path."\n";
-    print CVCF "VCFsingle=".$sample_full_path."/".$sample_name.".singleCaller.vcf\n";
-    print CVCF "VCFsinglefix=".$sample_full_path."/".$sample_name.".singleCaller.fixedHeader.vcf\n"; 
-    print CVCF "VCFsinglefixgz=".$sample_full_path."/".$sample_name.".singleCaller.fixedHeader.vcf.gz\n"; 
-    print CVCF "WT_filtered_VCF=".$sample_full_path."/".$sample_name.".filtered.noWT.vcf\n";
-    print CVCF "WT_filtered_VCF_gz=".$sample_full_path."/".$sample_name.".filtered.noWT.vcf.gz\n"; 
-    print CVCF "AD_filtered_VCF=".$sample_full_path."/".$sample_name.".filtered.AD.".${AD_thres}.".vcf","\n";
-    print CVCF "AD_filtered_VCF_gz=".$sample_full_path."/".$sample_name.".filtered.AD.".${AD_thres}.".vcf.gz","\n";
-    print CVCF "indel_filtered_VCF=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.vcf","\n";
-    print CVCF "indel_filtered_VCF_gz=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.vcf.gz","\n";
-    print CVCF "ROI_filtered_VCF=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.ROI.vcf.gz","\n";
-    print CVCF "ROI_filtered_VCF_fixed=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.ROI.INFOfixed.vcf.gz","\n";
-    print CVCF "ROI_filtered_VCF_fixed_norm=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.ROI.INFOfixed.normalized.vcf.gz","\n";
-    print CVCF "ROI_fixed_nWT=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.ROI.INFOfixed.vcf.noWT.vcf","\n";
-    print CVCF "ROI_fixed_nWT_gz=".$sample_full_path."/".$sample_name.".filtered.AD.${AD_thres}.noLongIndels.ROI.INFOfixed.vcf.noWT.vcf.gz","\n"; 
-    print CVCF "ROI_fixed_nWT_sorted=".$sample_full_path."/".$sample_name.".sorted.charg.vcf","\n"; 
-    print CVCF "ROI_fixed_nWT_sorted_gz=".$sample_full_path."/".$sample_name.".sorted.charg.vcf.gz","\n"; 
-    print CVCF "VEP102_sorted=".$sample_full_path."/".$sample_name.".sorted.charg.vep102.vcf","\n";
-    print CVCF "VEP102_sorted_gz=".$sample_full_path."/".$sample_name.".sorted.charg.vep102.vcf.gz","\n";
-    print CVCF "VEP102_sorted_fixed=".$sample_full_path."/".$sample_name.".sorted.charg.vep102.infoFixed.vcf","\n";
-    print CVCF "VEP102_sorted_fixed_gz=".$sample_full_path."/".$sample_name.".sorted.charg.vep102.infoFixed.vcf.gz","\n";
+    print CVCF "VEP_vcf_gz=\${RUNDIR}/$sample_name".".vep.vcf.gz\n";
+    print CVCF "AD_filtered_VCF=\${RUNDIR}/$sample_name".".vep.filtered.AD.".${AD_thres}.".vcf","\n";
+    print CVCF "AD_filtered_VCF_gz=\${RUNDIR}/$sample_name".".vep.filtered.AD.".${AD_thres}.".vcf.gz","\n";
+    print CVCF "ROI_filtered_VCF_gz=\${RUNDIR}/$sample_name".".vep.filtered.AD.${AD_thres}.ROI.vcf.gz","\n";
+    print CVCF "INFOFIXED_VCF=\${RUNDIR}/$sample_name".".vep.filtered.AD.${AD_thres}.ROI.infoFixed.vcf","\n";
+    print CVCF "INFOFIXED_VCF_gz=\${RUNDIR}/$sample_name".".vep.filtered.AD.${AD_thres}.ROI.infoFixed.vcf.gz","\n";
+    #
+    print CVCF "VEP102_sorted_gz=\${RUNDIR}/$sample_name".".sorted.charg.vep102.vcf.gz","\n";
+    print CVCF "VEP102_sorted_fixed=\${RUNDIR}/$sample_name".".sorted.charg.vep102.infoFixed.vcf","\n";
+    print CVCF "VEP102_sorted_fixed_gz=\${RUNDIR}/$sample_name".".sorted.charg.vep102.infoFixed.vcf.gz","\n";
 
-    print CVCF "cat > \${RUNDIR}/vep.merged.sorted.input <<EOF\n";
-    print CVCF "merged.vep.vcf = ./".$sample_name.".sorted.charg.vcf\n";
-    print CVCF "merged.vep.output = ./".$sample_name.".sorted.charg.vep102.vcf\n";
-    print CVCF "merged.vep.vep_cmd = $vepcmd\n";
-    print CVCF "merged.vep.cachedir = $vepcache\n";
-    print CVCF "merged.vep.reffasta = $f_ref_annot\n";
-    print CVCF "merged.vep.assembly = GRCh38\n";
-    print CVCF "EOF\n";
- 
- # 1. formatting germline wrapper output
-    print CVCF "F_VCF_in=".$sample_full_path."/merged.1.vcf\n";
-
-    # (rjm) pickCaller no longer needed
-    #print CVCF "     ".$run_script_path_py."pickCaller.py -i \${F_VCF_in} -o $sample_name -O $sample_full_path","\n";
-    print CVCF "ln -s \${F_VCF_in} \${VCFsingle}\n";
-
-    print CVCF "export JAVA_HOME=$java_dir\n";
-    print CVCF "export JAVA_OPTS=\"-Xmx10g\"\n";
-    print CVCF "export PATH=\${JAVA_HOME}/bin:\${PATH}\n";
-    print CVCF "$picard2203 FixVcfHeader I=\${VCFsingle} O=\${VCFsinglefix}\n";
-    print CVCF "$bgzip -f \${VCFsinglefix}","\n";
-    print CVCF "$tabix -f -p vcf \${VCFsinglefixgz}","\n";
-
- #2, Filter VCFs:
-    ## STEP 2.1: Filter out raw results from germline variant calling, removing problematic wild type calls from pindel (0/0 genotype). ##
-    print CVCF "sample=\$(echo \${VCFsinglefixgz} | rev | cut -d'/' -f1 | rev | cut -d'.' -f1)","\n";
-    print CVCF "check=\$(echo \${VCFsinglefixgz} | rev | cut -d'/' -f1 | rev | cut -d'.' -f2)","\n";
-    print CVCF "if [[ \${check} == 'N' ]]; then","\n";
-    print CVCF "sample=\${sample}.N","\n";
-    print CVCF "elif [[ \${check} == 'T' ]]; then","\n";
-    print CVCF "sample=\${sample}.T","\n";
-    print CVCF "fi","\n";
-
-    print CVCF 'zgrep "^#" ${VCFsinglefixgz} > ${WT_filtered_VCF}',"\n";
-    print CVCF 'zgrep -v "^#" ${VCFsinglefixgz} | grep -v "0/0:" >> ${WT_filtered_VCF}',"\n";
-    print CVCF "$bgzip -f \${WT_filtered_VCF}","\n";
-
-
-    ## STEP 2.2: Filter raw results from germline variant calling based on allelic depth (keep variants with AD > 5 for the alternative allele). ##
-    print CVCF "$tabix -f -p vcf \${WT_filtered_VCF_gz}","\n";
-    print CVCF "     ".$run_script_path_py."apply_AD_filter.py -i \${WT_filtered_VCF_gz} -AD $AD_thres -o \${AD_filtered_VCF}","\n";
-    #print CVCF "mv $sample_full_path"."/"."*.AD.$AD_thres.vcf \${AD_filtered_VCF}","\n"; 
+    # (rjm) Much of the VCF processing was moved to an ealier step and VEP annotation generated. Various filters are applied below. Create symbolic links for backward compatibility.
+    #1. Filter VCFs
+    ## STEP 1.1: Filter raw results from germline variant calling based on allelic depth (keep variants with AD > 5 for the alternative allele). ##
+    print CVCF "".$run_script_path_py."apply_AD_filter.py -i \${VEP_vcf_gz} -AD $AD_thres -o \${AD_filtered_VCF}","\n";
     print CVCF "$bgzip -f \${AD_filtered_VCF}","\n";
     print CVCF "$tabix -f -p vcf \${AD_filtered_VCF_gz}","\n";
 
-    ## STEP 2.3: Filter out extremely long indels from pindel calls (this is done to remove long indels misscalled by pindel, which slow down next steps in the analysis).
-    print CVCF "     ".$run_script_path_py."filter_long_indels.py -i \${AD_filtered_VCF_gz} -O $sample_full_path","\n";
-    print CVCF "$bgzip -f \${indel_filtered_VCF}","\n";
-    print CVCF "$tabix -f -p vcf \${indel_filtered_VCF_gz}","\n";
+    ## STEP 1.2: Extract variants present in regions of interest (ROI) determined by the input BED file. ##
+    print CVCF "$vcftools --gzvcf \${AD_filtered_VCF_gz} --bed $f_bed_v102 --keep-INFO-all --recode -c | $bgzip -c > \${ROI_filtered_VCF_gz}","\n";
+    print CVCF "$tabix -f -p vcf \${ROI_filtered_VCF_gz}","\n";
 
-    ## STEP 2.4: Extract variants present in regions of interest (ROI) determined by the input BED file. ##
-    print CVCF "$vcftools --gzvcf \${AD_filtered_VCF_gz} --bed $f_bed_v102 --keep-INFO-all --recode -c | bgzip -c > \${ROI_filtered_VCF}","\n";
-    print CVCF "$tabix -f -p vcf \${ROI_filtered_VCF}","\n";
+    #2. Prepare file for CharG
+    print CVCF "".$run_script_path_py."format_vcf_for_CharGer.py -i \${ROI_filtered_VCF_gz} -O $sample_full_path","\n";
+    print CVCF "$bgzip -f \${INFOFIXED_VCF}","\n";
+    print CVCF "$tabix -f -p vcf \${INFOFIXED_VCF_gz}","\n";
 
-#3. Normalize, sort, and fix VCF header
-    ## STEP 3.1:     # needed to fix INFO field in header first
-    print CVCF "zcat \${ROI_filtered_VCF} | sed \'s/ID=MLEAC,Number=A/ID=MLEAC,Number=./g\' | sed \'s/ID=MLEAF,Number=A/ID=MLEAF,Number=./g\' | $bgzip -c > \${ROI_filtered_VCF_fixed}","\n";
-    print CVCF "$tabix -f -p vcf  \${ROI_filtered_VCF_fixed}","\n";
-    print CVCF "$bcftools norm -f $h38_REF --multiallelics - --check-ref e -Oz -o \${ROI_filtered_VCF_fixed_norm} \${ROI_filtered_VCF_fixed}","\n";
+    #3. Create links
+    print CVCF "rm \${VEP102_sorted_gz} \${VEP102_sorted_gz}.tbi \${VEP102_sorted_fixed_gz} \${VEP102_sorted_fixed_gz}.tbi\n";
+    print CVCF "ln -s \${ROI_filtered_VCF_gz} \${VEP102_sorted_gz}\n";
+    print CVCF "ln -s \${ROI_filtered_VCF_gz}.tbi \${VEP102_sorted_gz}.tbi\n";
+    print CVCF "ln -s \${INFOFIXED_VCF_gz} \${VEP102_sorted_fixed_gz}\n";
+    print CVCF "ln -s \${INFOFIXED_VCF_gz}.tbi \${VEP102_sorted_fixed_gz}.tbi\n";
 
-    ## STEP 3.2 remove wild type fields
-    print CVCF 'zgrep "^#" ${ROI_filtered_VCF_fixed_norm} > ${ROI_fixed_nWT}; zgrep -v "^#" ${ROI_filtered_VCF_fixed_norm} | grep -v "0/0" >> ${ROI_fixed_nWT}',"\n";
-    print CVCF "$bgzip -f \${ROI_fixed_nWT}","\n"; 
-    print CVCF "$tabix -f -p vcf \${ROI_fixed_nWT_gz}","\n";
-
-    ## STEP 3.3 sort VCFs
-    print CVCF "$picard2203 SortVcf I=\${ROI_fixed_nWT_gz} O=\${ROI_fixed_nWT_sorted} SEQUENCE_DICTIONARY=$h38_REF_dict","\n";
-    print CVCF "$bgzip -f -c \${ROI_fixed_nWT_sorted} > \${ROI_fixed_nWT_sorted_gz}","\n"; 
-    print CVCF "$tabix -f -p vcf \${ROI_fixed_nWT_sorted_gz}","\n"; 
-
-#4. Do VEP annotation
-    print CVCF "cd \${RUNDIR}\n";
-    print CVCF "rm ./vep.merged.sorted.log","\n";
-    print CVCF "     ".$run_script_path."vep_annotator_v1.1_af.pl ./vep.merged.sorted.input >&./vep.merged.sorted.log\n";
-    print CVCF "$bgzip -f \${VEP102_sorted}","\n"; 
-    print CVCF "$tabix -f -p vcf \${VEP102_sorted_gz}","\n"; 
-#5. Prepare file for CharG 
-    print CVCF "     ".$run_script_path_py."format_vcf_for_CharGer.py -i \${VEP102_sorted_gz} -O $sample_full_path","\n";
-    print CVCF "$bgzip -f \${VEP102_sorted_fixed}","\n"; 
-    print CVCF "$tabix -f -p vcf \${VEP102_sorted_fixed_gz}","\n";
     close CVCF;
 
     my $sh_file=$job_files_dir."/".$current_job_file;
-    $bsub_com = "LSF_DOCKER_ENTRYPOINT=/bin/bash LSF_DOCKER_PRESERVE_ENVIRONMENT=false bsub -g /$compute_username/$group_name -q $q_name -n 1 -R \"select[mem>100000] rusage[mem=100000]\" -M 100000000 -a \'docker(ensemblorg/ensembl-vep:release_102.0)\' -o $lsf_out -e $lsf_err bash $sh_file\n";
+    $bsub_com = "bsub -g /$compute_username/$group_name -q $q_name -n 1 -R \"select[mem>12GB] rusage[mem=12GB]\" -M 12GB -a \'docker(scao/dailybox)\' -o $lsf_out -e $lsf_err bash $sh_file\n";
     print $bsub_com;
     system ($bsub_com); 
 
