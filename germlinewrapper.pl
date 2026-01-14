@@ -904,7 +904,9 @@ sub bsub_vcf_2_maf{
     print MAF "F_VCF_1=".$sample_full_path."/merged.1.vcf\n";
     print MAF "F_VCF_2=".$sample_full_path."/".$sample_name.".vcf\n";
     print MAF "F_VEP_1=".$sample_full_path."/merged.VEP.vcf\n";
+    print MAF "F_VEP_1_gz=".$sample_full_path."/merged.VEP.vcf.gz\n";
     print MAF "F_VEP_2=".$sample_full_path."/".$sample_name.".vep.vcf\n";
+    print MAF "F_VEP_2_gz=".$sample_full_path."/".$sample_name.".vep.vcf.gz\n";
     print MAF "F_maf=".$sample_full_path."/".$sample_name.".maf\n";
     print MAF "vep_log=".$sample_full_path."/vep.merged.log\n";
     print MAF "if [ $status_rerun -eq 1 ]\n";
@@ -940,6 +942,17 @@ sub bsub_vcf_2_maf{
     print MAF "    ln -s \${F_VEP_1} \${F_VEP_2}\n";
 #    print MAF "     ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot --filter-vcf $f_exac\n"; 
     print MAF "    ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot\n";
+    print MAF "fi\n";
+    print MAF "\n# Make compressed version if run appears successful\n";
+    print MAF 'tail -1 ${vep_log} | grep ERROR',"\n";
+    print MAF 'CHECK=$?',"\n";
+    print MAF 'if [ ${CHECK} -ne 0 ]',"\n";
+    print MAF "then\n";
+    print MAF "    cat \${F_VEP_1} | $bgzip -f -c > \${F_VEP_1_gz}\n";
+    print MAF "    $tabix -f -p vcf \${F_VEP_1_gz}\n";
+    print MAF "    rm  \${F_VEP_2_gz}\n";
+    print MAF "    ln -s \${F_VEP_1_gz} \${F_VEP_2_gz}\n";
+    print MAF "    $tabix -f -p vcf \${F_VEP_2_gz}\n";
     print MAF "fi\n";
     close MAF;
 
