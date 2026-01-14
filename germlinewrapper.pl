@@ -924,6 +924,10 @@ sub bsub_vcf_2_maf{
     print MAF "        cd \${RUNDIR}\n";
     print MAF "        . $script_dir/set_envvars\n";
     print MAF "        ".$run_script_path."vep_annotator_v1.2.pl ./vep.merged.input >&./vep.merged.log\n";
+    # (rjm) append missing CHROM line fields
+    print MAF "        awk -v sn=\"$sample_name\" \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$9=\"FORMAT\";\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${F_VEP_1} > \${F_VEP_1}.fixChrom\n";
+    print MAF "        cat \${F_VEP_1}.fixChrom > \${F_VEP_1}\n";
+    print MAF "        rm \${F_VEP_1}.fixChrom\n";
     print MAF "        "."rm \${F_VCF_2}\n";
     print MAF "        "."rm \${F_VEP_2}\n";
     print MAF "        "."ln -s \${F_VCF_1} \${F_VCF_2}\n";
@@ -936,6 +940,10 @@ sub bsub_vcf_2_maf{
     print MAF "    cd \${RUNDIR}\n";
     print MAF "    . $script_dir/set_envvars\n";
     print MAF "    ".$run_script_path."vep_annotator_v1.2.pl ./vep.merged.input >&./vep.merged.log\n";
+    # (rjm) append missing CHROM line fields
+    print MAF "    awk -v sn=\"$sample_name\" \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$9=\"FORMAT\";\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${F_VEP_1} > \${F_VEP_1}.fixChrom\n";
+    print MAF "    cat \${F_VEP_1}.fixChrom > \${F_VEP_1}\n";
+    print MAF "    rm \${F_VEP_1}.fixChrom\n";
     print MAF "    rm \${F_VCF_2}\n";
     print MAF "    rm \${F_VEP_2}\n";
     print MAF "    ln -s \${F_VCF_1} \${F_VCF_2}\n";
