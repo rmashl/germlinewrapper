@@ -837,10 +837,11 @@ sub bsub_merge_vcf{
     print MERGE "zcat \${indel_filtered_VCF_sorted_gz} > \${indel_filtered_VCF_sorted}","\n";
 
     ## Redefine merge.1.vcf
+    print MERGE "cd \${RUNDIR}\n";
     print MERGE "rm \${MERGER_OUT_1}\n";
     print MERGE "rm \${MERGER_OUT_1_gz}\n";
-    print MERGE "ln -s \${indel_filtered_VCF_sorted} \${MERGER_OUT_1}\n";
-    print MERGE "ln -s \${indel_filtered_VCF_sorted_gz} \${MERGER_OUT_1_gz}\n";
+    print MERGE "ln -s \$(basename \${indel_filtered_VCF_sorted}) \$(basename \${MERGER_OUT_1})\n";
+    print MERGE "ln -s \$(basename \${indel_filtered_VCF_sorted_gz}) \$(basename \${MERGER_OUT_1_gz})\n";
 
     close MERGE;
  
@@ -930,8 +931,8 @@ sub bsub_vcf_2_maf{
     print MAF "        rm \${F_VEP_1}.fixChrom\n";
     print MAF "        "."rm \${F_VCF_2}\n";
     print MAF "        "."rm \${F_VEP_2}\n";
-    print MAF "        "."ln -s \${F_VCF_1} \${F_VCF_2}\n";
-    print MAF "        "."ln -s \${F_VEP_1} \${F_VEP_2}\n";
+    print MAF "        "."ln -s \$(basename \${F_VCF_1}) \$(basename \${F_VCF_2})\n";
+    print MAF "        "."ln -s \$(basename \${F_VEP_1}) \$(basename \${F_VEP_2})\n";
 #    print MAF "     ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot --filter-vcf $f_exac\n";
     print MAF "        ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot\n";
     print MAF "    fi\n";
@@ -946,8 +947,8 @@ sub bsub_vcf_2_maf{
     print MAF "    rm \${F_VEP_1}.fixChrom\n";
     print MAF "    rm \${F_VCF_2}\n";
     print MAF "    rm \${F_VEP_2}\n";
-    print MAF "    ln -s \${F_VCF_1} \${F_VCF_2}\n";
-    print MAF "    ln -s \${F_VEP_1} \${F_VEP_2}\n";
+    print MAF "    ln -s \$(basename \${F_VCF_1}) \$(basename \${F_VCF_2})\n";
+    print MAF "    ln -s \$(basename \${F_VEP_1}) \$(basename \${F_VEP_2})\n";
 #    print MAF "     ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot --filter-vcf $f_exac\n"; 
     print MAF "    ".$run_script_path."vcf2maf.pl --input-vcf \${F_VCF_2} --output-maf \${F_maf} --tumor-id $sample_name\_T --normal-id $sample_name\_N --ref-fasta $f_ref_annot\n";
     print MAF "fi\n";
@@ -959,8 +960,9 @@ sub bsub_vcf_2_maf{
     print MAF "    cat \${F_VEP_1} | $bgzip -f -c > \${F_VEP_1_gz}\n";
     print MAF "    $tabix -f -p vcf \${F_VEP_1_gz}\n";
     print MAF "    rm  \${F_VEP_2_gz}\n";
-    print MAF "    ln -s \${F_VEP_1_gz} \${F_VEP_2_gz}\n";
-    print MAF "    $tabix -f -p vcf \${F_VEP_2_gz}\n";
+    print MAF "    cd \${RUNDIR}\n";
+    print MAF "    ln -s \$(basename \${F_VEP_1_gz}) \$(basename \${F_VEP_2_gz})\n";
+    print MAF "    $tabix -f -p vcf \$(basename \${F_VEP_2_gz})\n";
     print MAF "fi\n";
     close MAF;
 
@@ -1097,10 +1099,11 @@ sub bsub_generate_charg_vcf{
 
     #3. Create links
     print CVCF "rm \${VEP102_sorted_gz} \${VEP102_sorted_gz}.tbi \${VEP102_sorted_fixed_gz} \${VEP102_sorted_fixed_gz}.tbi\n";
-    print CVCF "ln -s \${ROI_filtered_VCF_gz} \${VEP102_sorted_gz}\n";
-    print CVCF "ln -s \${ROI_filtered_VCF_gz}.tbi \${VEP102_sorted_gz}.tbi\n";
-    print CVCF "ln -s \${INFOFIXED_VCF_gz} \${VEP102_sorted_fixed_gz}\n";
-    print CVCF "ln -s \${INFOFIXED_VCF_gz}.tbi \${VEP102_sorted_fixed_gz}.tbi\n";
+    print CVCF "cd \${RUNDIR}\n";
+    print CVCF "ln -s \$(basename \${ROI_filtered_VCF_gz}) \$(basename \${VEP102_sorted_gz})\n";
+    print CVCF "ln -s \$(basename \${ROI_filtered_VCF_gz}).tbi \$(basename \${VEP102_sorted_gz}).tbi\n";
+    print CVCF "ln -s \$(basename \${INFOFIXED_VCF_gz}) \$(basename \${VEP102_sorted_fixed_gz})\n";
+    print CVCF "ln -s \$(basename \${INFOFIXED_VCF_gz}).tbi \$(basename \${VEP102_sorted_fixed_gz}).tbi\n";
 
     close CVCF;
 
