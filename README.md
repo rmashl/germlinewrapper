@@ -1,4 +1,4 @@
-# germlinewrapper v2.3, compute1
+# germlinewrapper v2.5, compute1
 
 for HG38 reference
 
@@ -10,13 +10,12 @@ Detect germline variants from normal sample
 
 GermineWrapper pipeline is a fully automated and modular software package designed for detection of germline variants from normal exome data. It works on LSF job scheduler. Multiple standard variant callings are included in the pipeline such as varscan, gatk and pindel.
 
+Improvements compared to version 2.3:
 
-Improvements compared to version 2.1:
+* Reimplement combine-variants method
+* Perform cleaning/reformatting of vcf immediately after merge
+* Run VEP only once for both maf generation and CharGer
 
-Add AF to the maf
-
-If there is no readcount from tumor bam for a germline variant, assign 0 to the readcount to tumor 
- 
 Usage: perl $0  --srg --step --sre --rdir --ref --log --groupname --users --q
 
 rdir = full path of the folder holding files for this sequence run (user must provide)
@@ -50,9 +49,9 @@ step_number run this pipeline step by step. (running the whole pipeline if step 
 
 [5]  filter vcf
 
-[6]  Merge calls
+[6]  Merge calls and clean/format vcf
 
-[7]  VCF2MAF
+[7]  Run VCF2MAF (calls VEP)
 
 [8]  Generate final maf
 
@@ -62,7 +61,7 @@ step_number run this pipeline step by step. (running the whole pipeline if step 
 
 [11] Generate maf file with readcount
 
-[12] Generate indvidual vep annotated vcf file for running charger
+[12] Filter VEP-annotated vcf file (step 7) for running CharGer
 
 [13] Run charger
 
