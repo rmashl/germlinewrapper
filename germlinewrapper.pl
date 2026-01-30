@@ -784,7 +784,9 @@ sub bsub_merge_vcf{
     print MERGE "VARSCAN_indel_VCF="."\${RUNDIR}/varscan/".$sample_name."raw.indel.filtered.vcf\n";	
     print MERGE "PINDEL_VCF="."\${RUNDIR}/pindel/pindel.out.raw.CvgVafStrand_pass.Homopolymer_pass.vcf\n";
     print MERGE "MERGER_OUT_TMP1_gz="."\${RUNDIR}/merged.tmp1.vcf.gz\n";
+    print MERGE "MERGER_OUT="."\${RUNDIR}/merged.vcf\n";
     print MERGE "MERGER_OUT_gz="."\${RUNDIR}/merged.vcf.gz\n";
+    print MERGE "MERGER_OUT_FIX1="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.vcf\n";
     print MERGE "MERGER_OUT_FIX1_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.vcf.gz\n";
     print MERGE "MERGER_OUT_FIX2_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.vcf.gz\n";
     print MERGE "MERGER_OUT_FIX3_gz="."\${RUNDIR}/".$sample_name.".merged.fixedHeader.INFOfixed.normalized.vcf.gz\n";
@@ -814,11 +816,17 @@ sub bsub_merge_vcf{
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${VARSCAN_indel_VCF} > \${VARSCAN_indel_VCF_NSN}\n";
     print MERGE "awk -v sn=\${NSN} \'BEGIN{FS=\"\\t\"}{OFS=\"\\t\"; if(/^#/){if(/^#CHROM/){\$10=sn;print \$0}else{OFS=\"\";print \$0}}else{print \$0}}\' \${PINDEL_VCF}        > \${PINDEL_VCF_NSN}\n";
     print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T CombineVariants -o \${MERGER_OUT_TMP1_gz} --variant:gsnp \${GATK_snv_VCF} --variant:gindel \${GATK_indel_VCF} --variant:vsnp \${VARSCAN_snv_VCF_NSN} --variant:vindel \${VARSCAN_indel_VCF_NSN} --variant:pindel \${PINDEL_VCF_NSN} -genotypeMergeOptions PRIORITIZE -priority gsnp,vsnp,gindel,vindel,pindel\n";
-    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T SelectVariants --removeUnusedAlternates --variant \${MERGER_OUT_TMP1_gz} -o \${MERGER_OUT_gz}\n";
+
+    # (rjm) Create uncompressed vcf instead of compressed vcf directly to work around gatk/picard issue; no need to remove extremely long indels/SVs first.
+    print MERGE "java \${JAVA_OPTS} -jar $gatk -R $h38_REF -T SelectVariants --removeUnusedAlternates --variant \${MERGER_OUT_TMP1_gz} -o \${MERGER_OUT}\n";
+    print MERGE "cat \${MERGER_OUT} | $bgzip -c > \${MERGER_OUT_gz}\n";
+    print MERGE "rm \${MERGER_OUT}\n";
 
     # (rjm) Perform high-level processing while keeping application-specific filtering downstream
     ## Fix VCF header
-    print MERGE "$picard2203 FixVcfHeader I=\${MERGER_OUT_gz} O=\${MERGER_OUT_FIX1_gz}\n";
+    print MERGE "$picard2203 FixVcfHeader I=\${MERGER_OUT_gz} O=\${MERGER_OUT_FIX1}\n";
+    print MERGE "cat \${MERGER_OUT_FIX1} | $bgzip -c > \${MERGER_OUT_FIX1_gz}\n";
+    print MERGE "rm \${MERGER_OUT_FIX1}\n";
     print MERGE "zcat \${MERGER_OUT_FIX1_gz} | sed \'s/ID=MLEAC,Number=A/ID=MLEAC,Number=./g; s/ID=MLEAF,Number=A/ID=MLEAF,Number=./g\' | $bgzip -c > \${MERGER_OUT_FIX2_gz}","\n";
 
     ## Normalize variants (split, left-align, trim)
@@ -846,7 +854,7 @@ sub bsub_merge_vcf{
     close MERGE;
  
     my $sh_file=$job_files_dir."/".$current_job_file;
-    $bsub_com = "bsub -g /$compute_username/$group_name -q $q_name -n 1 -R \"select[mem>10000] rusage[mem=10000]\" -M 80000000 -a \'docker(scao/dailybox)\' -o $lsf_out -e $lsf_err bash $sh_file\n";
+    $bsub_com = "bsub -g /$compute_username/$group_name -q $q_name -n 1 -R \"select[mem>10G] rusage[mem=10G]\" -M 10G -a \'docker(scao/dailybox)\' -o $lsf_out -e $lsf_err bash $sh_file\n";
     print $bsub_com;
     system ($bsub_com);
 
