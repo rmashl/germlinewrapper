@@ -191,7 +191,7 @@ my $PINDEL_DIR="/storage1/fs1/songcao/Active/Software/anaconda3/bin";
 my $gatkexe3="/storage1/fs1/songcao/Active/Software/gatk/3.7/GenomeAnalysisTK.jar";
 my $gatkexe4="gatk";
 my $picardexe="/storage1/fs1/songcao/Active/Software/picard/picard.jar";
-my $picard2203="/storage1/fs1/songcao/Active/Software/picard-2.20.3-0/bin/picard";
+my $picard2203="/storage1/fs1/songcao/Active/Software/picard-2.20.3-0/share/picard-2.20.3-0/picard.jar";
 my $java_dir="/storage1/fs1/songcao/Active/Software/jre1.8.0_121";
 my $bgzip="/storage1/fs1/songcao/Active/Software/anaconda3/bin/bgzip";
 my $tabix="/storage1/fs1/songcao/Active/Software/anaconda3/bin/tabix";
@@ -824,7 +824,7 @@ sub bsub_merge_vcf{
 
     # (rjm) Perform high-level processing while keeping application-specific filtering downstream
     ## Fix VCF header
-    print MERGE "$picard2203 FixVcfHeader I=\${MERGER_OUT_gz} O=\${MERGER_OUT_FIX1}\n";
+    print MERGE "java \${JAVA_OPTS} -jar $picard2203 FixVcfHeader I=\${MERGER_OUT_gz} O=\${MERGER_OUT_FIX1}\n";
     print MERGE "cat \${MERGER_OUT_FIX1} | $bgzip -c > \${MERGER_OUT_FIX1_gz}\n";
     print MERGE "rm \${MERGER_OUT_FIX1}\n";
     print MERGE "zcat \${MERGER_OUT_FIX1_gz} | sed \'s/ID=MLEAC,Number=A/ID=MLEAC,Number=./g; s/ID=MLEAF,Number=A/ID=MLEAF,Number=./g\' | $bgzip -c > \${MERGER_OUT_FIX2_gz}","\n";
@@ -841,7 +841,7 @@ sub bsub_merge_vcf{
     print MERGE "rm \${indel_filtered_VCF}\n";
 
     ## Sort VCF
-    print MERGE "$picard2203 SortVcf I=\${indel_filtered_VCF_gz} O=\${indel_filtered_VCF_sorted_gz} SEQUENCE_DICTIONARY=$h38_REF_dict","\n";
+    print MERGE "java \${JAVA_OPTS} -jar $picard2203 SortVcf I=\${indel_filtered_VCF_gz} O=\${indel_filtered_VCF_sorted_gz} SEQUENCE_DICTIONARY=$h38_REF_dict","\n";
     print MERGE "zcat \${indel_filtered_VCF_sorted_gz} > \${indel_filtered_VCF_sorted}","\n";
 
     ## Redefine merge.1.vcf
