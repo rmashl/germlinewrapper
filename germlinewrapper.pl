@@ -621,7 +621,7 @@ sub bsub_pindel{
     close PINDEL;
     my $sh_file=$job_files_dir."/".$current_job_file;
 
-    $bsub_com = "bsub -g /$compute_username/$group_name -q $q_name -n 4 -R \"select[mem>30000] rusage[mem=30000]\" -M 30000000 -a \'docker(scao/dailybox)\' -o $lsf_out -e $lsf_err bash $sh_file\n";
+    $bsub_com = "bsub -g /$compute_username/$group_name -q $q_name -n 4 -R \"select[mem>30000] rusage[mem=30000] span[hosts=1]\" -M 30000000 -a \'docker(scao/dailybox)\' -o $lsf_out -e $lsf_err bash $sh_file\n";
 
     print $bsub_com;
     system ($bsub_com);
